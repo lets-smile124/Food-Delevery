@@ -1,8 +1,8 @@
 # 🍔 Tomato — Full-Stack Food Delivery Platform
 
-A modern, full-stack food delivery platform built with the **MERN stack**, featuring **JWT & OTP authentication, Stripe payments, comprehensive user & admin profile management, address book, dietary preferences, an AI culinary assistant, and an administrative restaurant operations dashboard**.
+A modern, full-stack food delivery platform built with the **MERN stack**, featuring **JWT & Email OTP authentication (via Brevo API), Stripe online payments, portion-based food pricing, customer & admin profile management, a multi-address book, dietary preferences, and a Gemini-powered AI culinary assistant**.
 
-Customers can explore food items with customizable portions, manage their cart with a floating quick bar, apply first-time promo codes, securely complete checkout with Stripe, track live orders, and manage their profile and delivery addresses. Administrators have full control over food items, orders, restaurant operational settings, delivery charges, and store profiles.
+Customers can browse dishes by category or search, customize portion sizes (`Small`, `Medium`, `Large`), manage their cart with a compact floating quick-checkout bar, apply the first-order `NEW_USER` promo code (20% off), pay securely via Stripe Checkout, track orders, and manage their full profile. Administrators can manage menu items, update/remove customer orders, and configure store and manager details from a dedicated dashboard.
 
 ---
 
@@ -10,40 +10,27 @@ Customers can explore food items with customizable portions, manage their cart w
 
 ### 👤 Customer Features
 
-* 🔐 **Authentication & Security** — Secure registration and login with JWT and bcrypt password hashing.
-* 📧 **Email OTP Verification** — 6-digit OTP verification via Nodemailer for new account registration and password resets.
-* 👤 **Complete Profile Management**:
-  * View and update personal information (full name, phone, date of birth).
-  * Email verification status indicator.
-  * Profile picture upload and deletion with Cloudinary and fallback initials avatar.
-* 📍 **Multiple Delivery Addresses**:
-  * Add, edit, and delete categorized delivery addresses (Home, Work, Other).
-  * Set a default address for 1-click checkout.
-  * Store house number, street, city, state, zip code, landmark, and delivery instructions.
-* 🍽️ **Portion Selection & Food Details** — Modal popups for food items with portion sizes (Small, Medium, Large) and dynamic pricing.
-* 🛒 **Smart Shopping Cart** — Real-time cart calculations, item increment/decrement, and a floating quick-access cart bar during menu browsing.
-* 🎟️ **First-Time Promo Code** — `new_user` promo granting a 20% discount exclusively on the customer's first order.
-* 💳 **Stripe Payments** — Seamless online payments through Stripe Checkout with server-side verification.
-* 📦 **Order Tracking & History**:
-  * Track active order status (*Food Processing* → *Out for delivery* → *Delivered*).
-  * Filter order history by status (*All*, *Processing*, *Delivered*, *Cancelled*).
-  * Option to delete delivered orders from personal history.
-* 🥗 **Dietary & Dining Preferences** — Save food preferences (Veg, Non-Veg, Vegan, Jain), food allergies, language, and notification settings.
-* 🤖 **AI Culinary Assistant** — Conversational AI assistant powered by Google Gemini for dish recommendations, dietary inquiries, and meal suggestions.
+* 🔐 **JWT Authentication & Security** — Registration and login with 7-day JWT tokens (`Authorization`/custom `token` header) and `bcrypt` password hashing.
+* 📧 **Email OTP Verification (Brevo API)** — 6-digit OTP verification (with 10-minute MongoDB TTL auto-expiry) for account registration and password resets, plus an automated **Welcome Email** featuring the `NEW_USER` discount code.
+* 👤 **Customer Profile Management (`/profile`)**:
+  * View and update personal details (full name, phone number, date of birth) and email verification status.
+  * Upload or delete profile pictures (streamed to Cloudinary with Base64 Data URI fallback and initials placeholder).
+  * Manage dietary preferences (`All` / `Veg` / `Non-Veg`), dietary restrictions, food allergies, notification toggles, and preferred language.
+  * Account security controls: change password (with current password verification) and permanent account deletion.
+* 📍 **Multiple Delivery Addresses** — Add, edit, delete, and set a default address categorized as `Home`, `Work`, or `Other` (house number, street, city, state, pincode, landmark, delivery instructions).
+* 🍽️ **Portion Sizing & Food Details Modal** — Select `Small` (0.8x), `Medium` (1.0x), or `Large` (1.35x) portions per dish with compound cart keys (`${foodId}_${size}`).
+* 🛒 **Smart Cart & Floating Cart Bar** — Optimistic UI updates synced to MongoDB, real-time totals (`CartCalculator`), and a sticky bottom quick-checkout bar (`FloatingCartBar`) that hides on checkout routes.
+* 🎟️ **First-Time Promo Code (`NEW_USER`)** — Grants 20% off exclusively on a customer's first order, strictly verified server-side against prior paid/active orders in MongoDB.
+* 💳 **Stripe Checkout & Verification** — Server-side Stripe Checkout session creation (INR to paise conversion) and payment verification on `/verify` (deletes cancelled/unpaid orders automatically).
+* 📦 **Order Tracking & History Cleanup (`/myorders`)** — Track live order statuses (*Food Processing* → *Out for delivery* → *Delivered*) and remove delivered orders from personal history.
+* 🤖 **AI Culinary Assistant** — Floating Gemini AI chat widget grounded on the live MongoDB food menu to prevent hallucinated dishes or prices.
 
 ### 👨‍💼 Administrator Features
 
-* 📊 **Admin Dashboard** — Clean, dedicated administrative console for restaurant and catalog management.
-* 🍔 **Food Catalog Management** — Add new food items with image uploads, list all dishes, and remove items with real-time UI updates.
-* 📦 **Order Fulfillment**:
-  * Live list of customer orders with itemized breakdowns and customer delivery addresses.
-  * Status updater (*Food Processing*, *Out for delivery*, *Delivered*).
-  * Ability to delete completed or cancelled orders from the administrative log.
-* ⚙️ **Store & Admin Profile Management**:
-  * Manage restaurant manager information, bio, and admin avatar (upload & delete).
-  * Configure restaurant operational details: store name, address, support phone/email, operating hours, delivery fees, minimum order values, and estimated delivery times.
-  * Store open/close toggle switch for accepting orders.
-  * Change admin security passcodes with live strength validation.
+* 📊 **Admin Dashboard (`admin/`)** — Dedicated React management console connected to the Express API.
+* 🍔 **Menu Catalog Management** — Add dishes with image uploads (`multer.memoryStorage()` + Cloudinary), search/filter inventory, and remove dishes (automatically cleaning up Cloudinary/local images).
+* 📦 **Order Fulfillment Console** — View all customer orders with itemized portion details and delivery addresses, filter by status, update order statuses live, and permanently delete orders.
+* ⚙️ **Admin Profile & Store Settings (`/profile`)** — Manage manager info (name, email, phone, role), upload/delete admin avatar, configure restaurant details (name, tagline, store address, support email/phone, delivery time, delivery fee), and access security passcode validation.
 
 ---
 
@@ -51,24 +38,22 @@ Customers can explore food items with customizable portions, manage their cart w
 
 | Layer | Technologies |
 | --- | --- |
-| **Frontend** | React 18, React Router DOM v6, Vite, Context API, Vanilla CSS |
-| **Admin Dashboard** | React 18, React Router DOM v6, Vite, Axios |
-| **Backend** | Node.js, Express.js |
-| **Database** | MongoDB Atlas, Mongoose ODM |
-| **Authentication** | JSON Web Tokens (JWT), bcryptjs |
-| **Email Services** | Nodemailer (SMTP OTP & welcome email dispatch) |
-| **Media & Storage** | Cloudinary API, Multer (Memory & Disk Storage) |
+| **Customer Frontend** | React 19, React Router DOM v7, Vite 8, Context API, Axios, Vanilla CSS |
+| **Admin Dashboard** | React 19, React Router DOM v7, Vite 8, Axios, React Toastify |
+| **Backend** | Node.js (ESM), Express.js v5 |
+| **Database** | MongoDB Atlas, Mongoose v9 |
+| **Authentication** | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `validator` |
+| **Email Service** | Brevo Transactional Email REST API |
+| **Media & Storage** | Cloudinary v2 API, Multer v2 (`memoryStorage`) |
 | **Payments** | Stripe Checkout API |
-| **AI Integration** | Google Gemini Generative AI API |
-| **HTTP Client** | Axios |
-| **Feedback & Notifications** | React Toastify |
-| **Deployment Ready** | Vercel (Frontend & Admin), Render (Backend) |
+| **AI Integration** | Google Gemini (`@google/genai`) with multi-model fallback |
+| **Deployment** | Vercel (`vercel.json`, `_redirects`), Render |
 
 ---
 
 ## 🏗️ Project Architecture
 
-The repository is organized as a clean, decoupled monorepo:
+The repository is organized into three decoupled packages:
 
 ```text
 Tomato/
@@ -80,47 +65,48 @@ Tomato/
 │   │   ├── icons.svg
 │   │   └── _redirects
 │   ├── src/
-│   │   ├── assets/                   # Images, food photos, icons & brand graphics
+│   │   ├── assets/                   # Food photos, menu icons, logos & UI assets
 │   │   ├── components/               # Reusable UI components
 │   │   │   ├── AIAssistant/          # Floating AI chat assistant modal & trigger
-│   │   │   ├── AIExperience/         # AI culinary banner & feature showcase
+│   │   │   ├── AIExperience/         # AI culinary showcase section
 │   │   │   ├── AppDownload/          # Mobile app download CTA section
-│   │   │   ├── ExploreMenu/          # Category filter navigation & scroll list
-│   │   │   ├── FloatingCartBar/      # Sticky bottom floating cart preview & checkout pill
-│   │   │   ├── FoodDetailModal/      # Item preview modal with size selection & pricing
-│   │   │   ├── FoodDisplay/          # Grid displaying categorized food cards
-│   │   │   ├── FoodItem/             # Individual dish card with add/remove counters
-│   │   │   ├── Footer/               # Brand footer with links and contact info
-│   │   │   ├── GuestLanding/         # Hero banner & value proposition for guests
-│   │   │   ├── Header/               # Landing hero banner with call to action
-│   │   │   ├── LoginPopup/           # Auth popup (Sign Up, Sign In, OTP, Forgot Password)
-│   │   │   ├── Navbar/               # Responsive header navbar, cart icon, user profile menu
-│   │   │   └── ProtectedRoute/       # Route guard for authenticated customer pages
+│   │   │   ├── ExploreMenu/          # Category filter carousel
+│   │   │   ├── FloatingCartBar/      # Sticky bottom quick-cart preview & checkout bar
+│   │   │   ├── FoodDetailModal/      # Dish modal with Small/Medium/Large portion picker
+│   │   │   ├── FoodDisplay/          # Categorized & searchable food grid
+│   │   │   ├── FoodItem/             # Individual dish card with cart count badge
+│   │   │   ├── Footer/               # Brand footer with contact info & links
+│   │   │   ├── GuestLanding/         # Landing view for unauthenticated visitors
+│   │   │   ├── Header/               # Hero section with CTA
+│   │   │   ├── LoginPopup/           # Auth modal (Login, Sign Up, OTP, Forgot Password)
+│   │   │   ├── Navbar/               # Top navigation, search bar, cart badge & profile menu
+│   │   │   └── ProtectedRoute/       # Auth guard opening LoginPopup when unauthenticated
 │   │   ├── context/
-│   │   │   └── StoreContext.jsx      # Global state (cart, auth token, food list, pricing)
-│   │   ├── pages/                    # Routed application views
-│   │   │   ├── Cart/                 # Cart breakdown, promo code (new_user), summary
-│   │   │   ├── Home/                 # Landing view with category carousel and food grid
-│   │   │   ├── MyOrders/             # Customer order history, status tracking & deletion
-│   │   │   ├── PlaceOrder/           # Checkout form, address selection & payment initiation
-│   │   │   ├── Profile/              # Comprehensive Profile Dashboard (Profile, Addresses, Security, Preferences)
-│   │   │   └── Verify/               # Stripe payment verification redirect handler
-│   │   ├── services/                 # Modular API service layer
-│   │   │   ├── AIService.js          # AI Assistant chat API integration
-│   │   │   ├── BaseApiService.js     # Axios client configuration & base headers
-│   │   │   ├── CartService.js        # Cart sync endpoints
-│   │   │   ├── FoodPricingService.js # Portion size & discount calculations
-│   │   │   ├── FoodService.js        # Food catalog queries
-│   │   │   ├── OrderService.js       # Order creation, verification, history & removal
-│   │   │   └── UserService.js        # Profile, address book, preferences & security APIs
+│   │   │   └── StoreContext.jsx      # Global state (food list, cart, JWT token, promo, profile)
+│   │   ├── pages/                    # Routed pages
+│   │   │   ├── Cart/                 # Bag review, NEW_USER promo code & celebration animation
+│   │   │   ├── Home/                 # Home landing & menu catalog
+│   │   │   ├── MyOrders/             # Order tracking & delivered order deletion
+│   │   │   ├── PlaceOrder/           # Checkout delivery form validation & Stripe redirect
+│   │   │   ├── Profile/              # Tabbed dashboard (Profile, Addresses, Orders, Preferences, Security)
+│   │   │   └── Verify/               # Stripe redirect verification handler
+│   │   ├── services/                 # OOP Axios service layer
+│   │   │   ├── AIService.js          # /api/ai client
+│   │   │   ├── BaseApiService.js     # Base Axios instance & auth header helper
+│   │   │   ├── CartService.js        # /api/cart client
+│   │   │   ├── FoodPricingService.js # Portion multipliers (0.8x / 1.0x / 1.35x) & cart keys
+│   │   │   ├── FoodService.js        # /api/food client
+│   │   │   ├── OrderService.js       # /api/order client
+│   │   │   └── UserService.js        # /api/user client
 │   │   ├── utils/
-│   │   │   └── CartCalculator.js     # Cart totals, taxes & promo calculations
-│   │   ├── App.jsx                   # Main layout routing configuration
+│   │   │   └── CartCalculator.js     # Subtotal, quantity & detailed cart breakdown utilities
+│   │   ├── App.jsx                   # Route configuration
 │   │   ├── App.css
-│   │   ├── index.css                 # Global styling, tokens & CSS variables
-│   │   └── main.jsx                  # Application entry point
-│   ├── .env                          # Frontend environment variables (VITE_API_URL)
+│   │   ├── index.css                 # Global styles & CSS variables
+│   │   └── main.jsx                  # React root entry point
+│   ├── .env                          # VITE_API_URL
 │   ├── package.json
+│   ├── vercel.json
 │   └── vite.config.js
 │
 ├── admin/                            # Administrative Management Dashboard (Vite)
@@ -128,180 +114,173 @@ Tomato/
 │   │   ├── favicon.svg
 │   │   └── icons.svg
 │   ├── src/
-│   │   ├── assets/                   # Admin UI icons, parcel graphics & logos
+│   │   ├── assets/                   # Admin UI icons & assets
 │   │   ├── components/
-│   │   │   ├── Navbar/               # Admin top navbar with store brand & manager profile pill
-│   │   │   └── Sidebar/              # Navigation sidebar (Add, List, Orders, Profile)
+│   │   │   ├── Navbar/               # Admin header with dynamic manager avatar pill
+│   │   │   └── Sidebar/              # Navigation sidebar (Add, List, Orders, Admin Profile)
 │   │   ├── pages/
-│   │   │   ├── Add/                  # Add new food item form with image upload
-│   │   │   ├── List/                 # Food inventory list with delete action
-│   │   │   ├── Orders/               # Order fulfillment management & live status updates
-│   │   │   └── Profile/              # Admin profile, restaurant operations & security settings
-│   │   ├── App.jsx                   # Admin app routing and view layout
+│   │   │   ├── Add/                  # Add new food item with image preview upload
+│   │   │   ├── List/                 # Menu inventory search, filter & delete
+│   │   │   ├── Orders/               # Order fulfillment filters, status updates & removal
+│   │   │   └── Profile/              # AdminProfile.jsx & CSS (Manager, Store, Security)
+│   │   ├── App.jsx                   # Admin routes (/add, /list, /orders, /profile)
 │   │   ├── App.css
-│   │   ├── index.css                 # Admin panel design tokens & styles
+│   │   ├── index.css
 │   │   └── main.jsx
 │   ├── package.json
+│   ├── vercel.json
 │   └── vite.config.js
 │
 └── backend/                          # Node.js & Express REST API Server
     ├── config/
-    │   ├── cloudinary.js             # Cloudinary SDK credentials & setup
-    │   ├── db.js                     # MongoDB connection initialization via Mongoose
-    │   └── uploadToCloudinary.js      # Buffer/stream avatar upload pipeline
-    ├── controlers/                   # Express request handlers & business logic
-    │   ├── adminController.js        # Admin profile, store operations & security logic
-    │   ├── aiController.js           # Google Gemini AI assistant processing
-    │   ├── BaseController.js         # Base controller utility
-    │   ├── cartControler.js          # Cart item additions, removals & sync
-    │   ├── foodControlers.js         # Food catalog CRUD & image persistence
-    │   ├── orderControler.js         # Order placement, Stripe session, status & deletion
-    │   └── userControlers.js         # Auth, OTP, profile, addresses, preferences & password
+    │   ├── cloudinary.js             # Cloudinary SDK initialization
+    │   ├── db.js                     # Singleton MongoDB Atlas connection
+    │   └── uploadToCloudinary.js     # Cloudinary upload helper
+    ├── controlers/                   # OOP Express controllers (extending BaseController)
+    │   ├── adminController.js        # Admin profile, store config, avatar & security
+    │   ├── aiController.js           # Live menu context loading & Gemini chat handler
+    │   ├── BaseController.js         # Standardized sendSuccess / sendError / handleError
+    │   ├── cartControler.js          # Cart add, remove & get handlers
+    │   ├── foodControlers.js         # Food add, list & remove handlers
+    │   ├── orderControler.js         # Order place, Stripe session, verify, promo & delete
+    │   └── userControlers.js         # Auth, OTP, profile, addresses, preferences & security
     ├── middleware/
-    │   └── auth.js                   # JWT authentication token verification middleware
-    ├── models/                       # Mongoose data schemas
-    │   ├── adminModel.js             # Admin manager info & restaurant operational settings
-    │   ├── foodModels.js             # Food items schema (name, description, price, category, image)
-    │   ├── orderModel.js             # Order schema (items, amount, address, payment, status)
-    │   ├── otpModel.js               # One-time password verification codes with TTL
-    │   └── userModel.js              # User schema (profile, addresses, preferences, avatar)
-    ├── routes/                       # Express API route declarations
-    │   ├── adminRoute.js             # /api/admin endpoints
-    │   ├── aiRoute.js                # /api/ai chat endpoints
-    │   ├── cartRoute.js              # /api/cart endpoints
-    │   ├── foodRoute.js              # /api/food endpoints
-    │   ├── orderRoute.js             # /api/order endpoints
-    │   └── userRoute.js              # /api/user endpoints
-    ├── services/                     # Standalone business & integration services
-    │   ├── AIService.js              # Gemini API prompt formatting & response streaming
-    │   ├── EmailService.js           # Nodemailer SMTP & OTP email delivery
-    │   └── MediaService.js           # Media upload & Cloudinary asset management
-    ├── uploads/                      # Local uploaded media directory (static serving)
-    ├── App.js                        # Express application configuration & middleware mount
-    ├── server.js                     # HTTP server bootstrapper & DB connection trigger
-    ├── .env                          # Backend secrets (Mongo, JWT, Stripe, Gemini, Email, Cloudinary)
+    │   └── auth.js                   # JWT verification middleware (req.headers.token)
+    ├── models/                       # Mongoose schemas
+    │   ├── adminModel.js             # Admin manager & storefront operational settings
+    │   ├── foodModels.js             # Food dish schema
+    │   ├── orderModel.js             # Order schema (items, amount, address, status, payment)
+    │   ├── otpModel.js               # OTP schema with 600s MongoDB TTL index
+    │   └── userModel.js              # User schema (profile, addresses, preferences, cartData)
+    ├── routes/                       # Express routers
+    │   ├── adminRoute.js             # /api/admin
+    │   ├── aiRoute.js                # /api/ai
+    │   ├── cartRoute.js              # /api/cart
+    │   ├── foodRoute.js              # /api/food
+    │   ├── orderRoute.js             # /api/order
+    │   └── userRoute.js              # /api/user
+    ├── services/                     # Third-party integration services
+    │   ├── AIService.js              # Google Gemini prompt builder & model fallback
+    │   ├── EmailService.js           # Brevo REST API OTP & welcome email templates
+    │   └── MediaService.js           # Cloudinary stream upload & URL/local cleanup
+    ├── uploads/                      # Local static image directory (/images)
+    ├── App.js                        # Express app class, middleware & route mounting
+    ├── server.js                     # Env loader & server startup
+    ├── .env                          # Backend environment secrets
     └── package.json
 ```
 
 ---
 
-# 🔐 Authentication & Security
-
-The platform combines **JWT token-based authentication** with **Email OTP verification**:
+## 🔐 Authentication & Email OTP Flow
 
 ```text
 User Registration / Forgot Password
                  ↓
-      OTP generated & saved with TTL
+      POST /api/user/send-otp
                  ↓
-Nodemailer sends 6-digit OTP to user's email
+   6-digit OTP upserted to MongoDB (600s TTL)
                  ↓
-      User submits OTP verification
+ Brevo API emails OTP (deletes OTP on failure)
                  ↓
-Password hashed using bcrypt & user stored
+User submits OTP (+ password) to /register or /reset-password
                  ↓
-          JWT token issued
+OTP verified & deleted → Password hashed with bcrypt
                  ↓
-Stored in client localStorage & attached via Authorization header
+     7-day JWT issued (+ Welcome Email sent)
                  ↓
-    Verified by auth.js middleware for protected routes
+Client attaches token header → authMiddleware verifies JWT
 ```
 
 ---
 
-# 🛒 Cart, Portions & Checkout Flow
+## 🛒 Cart, Portions & Checkout Flow
 
 ```text
-Browse Food Catalog
-        ↓
-Select Portion Size (Small / Medium / Large)
-        ↓
-Add Items (reflected in Navbar & Floating Cart Bar)
-        ↓
-Review Cart (Apply "new_user" first-order promo)
-        ↓
-Select Saved Address or Enter New Delivery Details
-        ↓
-Stripe Checkout Session Created
-        ↓
-Customer Completes Payment
-        ↓
-Verify Redirect (/verify?success=true&orderId=...)
-        ↓
-Order Confirmed & Sent to Admin Dashboard
-        ↓
-Track Status in "My Orders" or "Profile > Orders"
+Browse Menu → Select Portion (Small / Medium / Large)
+                 ↓
+  Optimistic Cart Update + POST /api/cart/add
+                 ↓
+Review Cart → Validate "NEW_USER" (POST /api/order/validate-promo)
+                 ↓
+PlaceOrder Form → Validate Mandatory (*) Fields
+                 ↓
+POST /api/order/place → Re-verify promo & create Stripe Session
+                 ↓
+Customer Pays on Stripe → Redirect to /verify?success=...&orderId=...
+                 ↓
+POST /api/order/verify → Mark payment: true (or delete if cancelled)
 ```
 
 ---
 
-# 🔌 REST API Specification
+## 🔌 REST API Reference
 
 ### 👤 User & Profile Endpoints (`/api/user`)
 
 | Method | Endpoint | Description | Auth Required |
 | --- | --- | --- | :---: |
-| `POST` | `/api/user/register` | Register a new user | No |
-| `POST` | `/api/user/login` | Login and receive JWT | No |
-| `POST` | `/api/user/send-otp` | Request a 6-digit registration OTP | No |
-| `POST` | `/api/user/verify-otp` | Verify registration OTP code | No |
-| `POST` | `/api/user/forgot-password-otp`| Request password reset OTP | No |
-| `POST` | `/api/user/reset-password-otp` | Reset password using verified OTP | No |
+| `POST` | `/api/user/register` | Register new user with verified OTP | No |
+| `POST` | `/api/user/login` | Authenticate user and receive 7-day JWT | No |
+| `POST` | `/api/user/send-otp` | Send 6-digit OTP (`register` or `forgot_password`) | No |
+| `POST` | `/api/user/verify-otp` | Validate an OTP code | No |
+| `POST` | `/api/user/reset-password` | Reset password with verified OTP | No |
 | `GET` | `/api/user/profile` | Retrieve authenticated user profile | **Yes** |
-| `POST` | `/api/user/profile` | Update personal information (name, phone, DOB) | **Yes** |
-| `POST` | `/api/user/address` | Add a new delivery address | **Yes** |
-| `PUT` | `/api/user/address` | Edit an existing delivery address | **Yes** |
-| `DELETE` | `/api/user/address` | Delete a delivery address | **Yes** |
-| `PUT` | `/api/user/address/default` | Set an address as default | **Yes** |
+| `POST` | `/api/user/update-profile` | Update name, phone, DOB, and address | **Yes** |
+| `POST` | `/api/user/upload-avatar` | Upload avatar (`avatar` file field, max 5MB) | **Yes** |
+| `POST` | `/api/user/delete-avatar` | Remove user avatar (`avatar: ""`) | **Yes** |
+| `POST` | `/api/user/address/add` | Add delivery address to `addresses` array | **Yes** |
+| `POST` | `/api/user/address/update` | Update existing address by `addressId` | **Yes** |
+| `POST` | `/api/user/address/delete` | Delete address by `addressId` | **Yes** |
+| `POST` | `/api/user/address/default` | Set an address as default | **Yes** |
 | `POST` | `/api/user/preferences` | Update dietary, allergy & notification preferences | **Yes** |
-| `POST` | `/api/user/change-password` | Update password with current password verification | **Yes** |
-| `POST` | `/api/user/delete-account` | Permanently delete user account and data | **Yes** |
-| `POST` | `/api/user/upload-avatar` | Upload profile photo (Cloudinary / buffer) | **Yes** |
-| `POST` | `/api/user/delete-avatar` | Remove profile photo and reset to initials avatar | **Yes** |
+| `POST` | `/api/user/change-password` | Change password with current password check | **Yes** |
+| `POST` | `/api/user/delete-account` | Permanently delete account with password confirmation | **Yes** |
 
-### 👨‍💼 Admin Management Endpoints (`/api/admin`)
+### 👨‍💼 Admin Endpoints (`/api/admin`)
 
 | Method | Endpoint | Description | Auth Required |
 | --- | --- | --- | :---: |
-| `GET` | `/api/admin/profile` | Fetch manager profile & restaurant operational details | No |
-| `POST` | `/api/admin/profile` | Update manager details & restaurant configuration | No |
-| `POST` | `/api/admin/upload-avatar` | Upload admin profile picture | No |
-| `POST` | `/api/admin/delete-avatar` | Delete admin profile picture | No |
-| `POST` | `/api/admin/security` | Update admin passcode with validation | No |
+| `GET` | `/api/admin/profile` | Fetch (or initialize) admin & store profile | No |
+| `POST` | `/api/admin/update-profile` | Update manager & storefront operational settings | No |
+| `POST` | `/api/admin/upload-avatar` | Upload admin avatar (`avatar` file field, max 5MB) | No |
+| `POST` | `/api/admin/delete-avatar` | Remove admin avatar | No |
+| `POST` | `/api/admin/security` | Validate/update admin security credentials | No |
 
 ### 🍔 Food Catalog Endpoints (`/api/food`)
 
 | Method | Endpoint | Description | Auth Required |
 | --- | --- | --- | :---: |
-| `POST` | `/api/food/add` | Add a new food item with image upload | No |
-| `GET` | `/api/food/list` | Retrieve list of all available food items | No |
-| `POST` | `/api/food/remove` | Delete a food item by ID | No |
+| `POST` | `/api/food/add` | Add food item with Cloudinary image upload (`image`) | No |
+| `GET` | `/api/food/list` | Retrieve all food items | No |
+| `POST` | `/api/food/remove` | Remove food item & delete associated image | No |
 
 ### 🛒 Cart Endpoints (`/api/cart`)
 
 | Method | Endpoint | Description | Auth Required |
 | --- | --- | --- | :---: |
-| `POST` | `/api/cart/add` | Add or increment item in user cart | **Yes** |
-| `POST` | `/api/cart/remove` | Decrement or remove item from user cart | **Yes** |
-| `POST` | `/api/cart/get` | Retrieve the authenticated user's cart | **Yes** |
+| `POST` | `/api/cart/add` | Increment item/portion quantity in `cartData` | **Yes** |
+| `POST` | `/api/cart/remove` | Decrement item/portion quantity in `cartData` | **Yes** |
+| `POST` | `/api/cart/get` | Retrieve user's saved `cartData` | **Yes** |
 
-### 📦 Order Endpoints (`/api/order`)
+### 📦 Order & Promo Endpoints (`/api/order`)
 
 | Method | Endpoint | Description | Auth Required |
 | --- | --- | --- | :---: |
-| `POST` | `/api/order/place` | Place order and create Stripe checkout session | **Yes** |
-| `POST` | `/api/order/verify` | Verify Stripe payment success and confirm order | No |
+| `POST` | `/api/order/place` | Create order, enforce promo & create Stripe session | **Yes** |
+| `POST` | `/api/order/verify` | Confirm payment (`payment: true`) or delete unpaid order | No |
 | `POST` | `/api/order/userorders` | Retrieve authenticated customer's orders | **Yes** |
-| `POST` | `/api/order/user-delete` | Delete delivered order from customer history | **Yes** |
+| `POST` | `/api/order/user-remove` | Delete a `"Delivered"` order from customer history | **Yes** |
+| `POST` | `/api/order/validate-promo` | Validate `NEW_USER` first-order 20% discount | **Yes** |
 | `GET` | `/api/order/list` | Retrieve all customer orders for admin panel | No |
-| `POST` | `/api/order/status` | Update fulfillment status (*Processing* / *Delivered*) | No |
-| `POST` | `/api/order/remove` | Permanently remove order record (Admin) | No |
+| `POST` | `/api/order/status` | Update order fulfillment status | No |
+| `POST` | `/api/order/remove` | Permanently remove any order (Admin) | No |
 
 ### 🤖 AI Culinary Assistant Endpoints (`/api/ai`)
 
 | Method | Endpoint | Description | Auth Required |
 | --- | --- | --- | :---: |
-| `POST` | `/api/ai/chat` | Send conversational culinary query to Gemini AI | No |
+| `POST` | `/api/ai/chat` | Generate live-menu grounded recommendations via Gemini | No |
 
 ---
 
@@ -312,18 +291,20 @@ Track Status in "My Orders" or "Profile > Orders"
 ```env
 PORT=4000
 MONGO_URI=your_mongodb_atlas_connection_string
-JWT_SECRET=your_secure_jwt_secret_key
-STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
+JWT_SECRET=your_jwt_secret_key
+STRIPE_SECRET_KEY=your_stripe_secret_key
+FRONTEND_URL=http://localhost:5173
 
-# Google Gemini AI Integration
-GEMINI_API_KEY=your_google_gemini_api_key
+# Brevo Transactional Email API (OTPs & Welcome Emails)
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=your_verified_sender_email
+BREVO_SENDER_NAME=Tomato Food Delivery
 
-# Nodemailer SMTP Email Credentials (for OTP & Notifications)
-EMAIL_USER=your_email@gmail.com
-EMAIL_PASS=your_gmail_app_password
+# Google Gemini AI
+GEMINI_API_KEY=your_gemini_api_key
 
-# Cloudinary Storage (for Avatars & Food Images)
-CLOUDINARY_CLOUD_NAME=your_cloud_name
+# Cloudinary Media Storage
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
 CLOUDINARY_API_KEY=your_cloudinary_api_key
 CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
@@ -340,12 +321,12 @@ VITE_API_URL=http://localhost:4000
 
 ### Prerequisites
 
-* **Node.js** (v18.0 or newer recommended)
-* **MongoDB** (Atlas cluster or local instance)
-* **Stripe Account** (Test API keys)
-* **Google Gemini API Key** (Google AI Studio)
-* **Gmail App Password** (for Nodemailer SMTP OTP)
-* **Cloudinary Account** (for cloud image storage)
+* **Node.js** (v18+ recommended)
+* **MongoDB Atlas** cluster (or local MongoDB instance)
+* **Stripe** test API secret key
+* **Brevo** API key & verified sender email
+* **Google Gemini** API key
+* **Cloudinary** credentials
 
 ### 1. Clone the Repository
 
@@ -359,13 +340,12 @@ cd Food-Delevery
 ```bash
 cd backend
 npm install
-# Ensure .env is populated with credentials
 npm run server
 ```
 
-The backend server starts on `http://localhost:4000`.
+Backend runs at `http://localhost:4000`.
 
-### 3. Setup and Run Frontend (Customer App)
+### 3. Setup and Run Customer Frontend
 
 ```bash
 cd ../frontend
@@ -373,7 +353,7 @@ npm install
 npm run dev
 ```
 
-The customer application starts on `http://localhost:5173`.
+Customer frontend runs at `http://localhost:5173`.
 
 ### 4. Setup and Run Admin Dashboard
 
@@ -383,18 +363,17 @@ npm install
 npm run dev
 ```
 
-The admin dashboard starts on `http://localhost:5174`.
+Admin dashboard runs at `http://localhost:5174`.
 
 ---
 
 ## 🔒 Security Practices
 
-* **Zero Plain-Text Passwords** — Hashed using bcryptjs with salt rounds.
-* **JWT Protected Endpoints** — Strict authorization middleware extracting user identity from tokens.
-* **OTP Rate-Limiting & Expiry** — MongoDB OTP collection with TTL auto-expiration.
-* **Server-Side Payment Verification** — Stripe webhook/redirection validation preventing unauthorized order placement.
-* **First-Time Promo Verification** — Verified directly in MongoDB against customer order records before applying discounts.
-* **Data Privacy** — Sensitive credentials strictly encapsulated in `.env` and excluded via `.gitignore`.
+* **Hashed Passwords:** Stored using `bcrypt` with 10 salt rounds; never returned in profile responses (`.select("-password")`).
+* **JWT Authorization:** Protected endpoints validate tokens via `authMiddleware` and derive `userId` from the verified token payload.
+* **OTP Expiration & Cleanup:** OTPs auto-expire in 10 minutes (`expires: 600`), roll back if email dispatch fails, and are deleted immediately after use.
+* **Server-Side Promo Enforcement:** `NEW_USER` discount eligibility is re-verified in MongoDB inside `placeOrder` to prevent client tampering.
+* **Owner & Status Guards:** Customers can only delete orders they own whose status is `"Delivered"`.
 
 ---
 
